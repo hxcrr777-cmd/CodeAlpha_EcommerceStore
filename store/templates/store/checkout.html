@@ -1,0 +1,19 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+
+<h2>Confirm Your Order</h2>
+
+<p>Logged in as: {{ user.username }}</p>
+
+<p>Review your shopping cart before placing the order.</p>
+
+<form method="post">
+    {% csrf_token %}
+
+    <button class="btn btn-success">
+        Place Order
+    </button>
+</form>
+
+{% endblock %}
