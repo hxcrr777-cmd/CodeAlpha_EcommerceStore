@@ -51,3 +51,24 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return self.product.name
+from django.utils import timezone
+
+class EmailVerification(models.Model):
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='email_verification'
+    )
+
+    code_hash = models.CharField(max_length=128)
+
+    expires_at = models.DateTimeField()
+
+    last_sent_at = models.DateTimeField(
+        default=timezone.now
+    )
+
+    attempts = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f"Verification for {self.user.username}"
