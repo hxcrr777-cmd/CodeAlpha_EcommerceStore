@@ -7,6 +7,10 @@ urlpatterns = [
     # Homepage
     path('', views.home, name='home'),
 
+    path('category/<slug:slug>/', views.category_page, name='category'),
+    path('verify/', views.verify_email, name='verify_email'),
+    path('verify/resend/', views.resend_verification, name='resend_verification'),
+
     # Product Details
     path('product/<int:pk>/',
          views.product_detail, name='product_detail'),

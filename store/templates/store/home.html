@@ -1,43 +1,18 @@
 {% extends 'store/base.html' %}
-
 {% block content %}
-
-<h2 class="mb-4">Welcome to ShopEase</h2>
-
-<div class="row">
-
-{% for product in products %}
-
-<div class="col-md-4 col-lg-3 mb-4">
-
-    <div class="card product-card shadow-sm h-100">
-
-        {% if product.image %}
-        <img src="{{ product.image }}"
-             class="card-img-top"
-             style="height:200px;object-fit:cover;">
-        {% endif %}
-
-        <div class="card-body">
-
-            <h5>{{ product.name }}</h5>
-
-            <p>₹{{ product.price }}</p>
-
-            <a href="{% url 'product_detail' product.id %}"
-               class="btn btn-primary">
-                View Product
-            </a>
-
-        </div>
-    </div>
-
+{% if category %}<p>{{ category.description }} {{ page.paginator.count }} products.</p>{% endif %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+{% for c in categories %}<a class="btn btn-sm btn-outline-primary bg-white text-primary" href="{% url 'category' c.slug %}">{% if c.image %}<img src="{{ c.image }}" alt="" width="24" height="24" class="rounded me-1">{% endif %}{{ c.name }} ({{ c.total }})</a>{% endfor %}
 </div>
-
-{% empty %}
-<p>No products available.</p>
+{% for heading, items in sections %}
+<h2 class="h4">{{ heading }}</h2>
+<div class="row">{% for product in items %}{% include 'store/card.html' %}{% endfor %}</div>
 {% endfor %}
-
+<h2 class="h4">{{ title }}</h2>
+<div class="row">{% for product in page %}{% include 'store/card.html' %}{% empty %}<p>No products found. Try another search.</p>{% endfor %}</div>
+<div class="d-flex gap-3 justify-content-center mb-4">
+{% if page.has_previous %}<a href="?q={{ query|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+{% if page.has_next %}<a href="?q={{ query|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}
 </div>
-
 {% endblock %}

@@ -1,0 +1,11 @@
+<div class="col-6 col-md-4 col-lg-3 mb-4">
+  <div class="card product-card shadow-sm h-100">
+    {% if product.image %}<img src="{{ product.image }}" alt="{{ product.name }}" class="card-img-top" loading="lazy">{% endif %}
+    <div class="card-body">
+      <h3 class="h6">{{ product.name }}</h3>
+      <p class="mb-1">₹{{ product.price }}{% if product.discount %} <s class="text-muted">₹{{ product.original_price }}</s> <span class="text-success">{{ product.discount }}% off</span>{% endif %}</p>
+      {% if product.is_sample %}<p class="small text-muted">Sample rating {{ product.rating }}/5 ({{ product.review_count }})</p>{% endif %}
+      <a href="{% url 'product_detail' product.id %}" class="btn btn-primary btn-sm">View product</a>
+    </div>
+  </div>
+</div>

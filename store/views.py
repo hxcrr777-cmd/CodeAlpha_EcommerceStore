@@ -9,7 +9,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.shortcuts import render, get_object_or_404, redirect
 
-from .models import Product, Order, OrderItem
+from .models import Category, Product, Order, OrderItem
 import secrets
 
 from datetime import timedelta
@@ -19,7 +19,9 @@ from django.contrib.auth.hashers import (
     make_password,
     check_password
 )
-from django.core.mail import send_mail
+import resend
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
 from django.conf import settings
 
 from .models import EmailVerification
@@ -73,18 +75,23 @@ def send_verification_code(user):
         verification.attempts = 0
         verification.save()
 
-    send_mail(
-        subject="ShopEase Email Verification",
-        message=(
-            f"Hello {user.username},\n\n"
-            f"Your ShopEase verification code is: {code}\n\n"
-            "This code expires in 10 minutes.\n"
-            "Do not share this code with anyone."
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        fail_silently=False
-    )
+    message = (
+        f"Hello {user.username},\n\nYour ShopEase verification code is: {code}\n\n"
+        "This code expires in 10 minutes. Do not share it with anyone.")
+
+    if not settings.RESEND_API_KEY:
+        if settings.DEBUG:  # local development: show the code in the terminal
+            print(message)
+            return
+        raise RuntimeError("RESEND_API_KEY is not set")
+
+    resend.api_key = settings.RESEND_API_KEY
+    resend.Emails.send({
+        "from": settings.DEFAULT_FROM_EMAIL,
+        "to": [user.email],
+        "subject": "ShopEase Email Verification",
+        "text": message,
+    })
 
 
 # User Registration
@@ -246,11 +253,32 @@ def resend_verification(request):
 # -------------------------
 
 def home(request):
-    products = Product.objects.all()
+    query = request.GET.get('q', '').strip()
+    products = Product.objects.order_by('-created_at', 'id')
+    sections = []
+    if query:
+        products = products.filter(
+            Q(name__icontains=query) | Q(brand__icontains=query)
+            | Q(category__name__icontains=query) | Q(description__icontains=query))
+    elif not request.GET.get('page'):
+        sections = [
+            ('Featured products', products.filter(is_featured=True)[:4]),
+            ('Best sellers', products.filter(is_best_seller=True)[:4]),
+        ]
+    return listing(request, products, query=query, sections=sections,
+                   title=f'Results for "{query}"' if query else 'All products')
 
-    return render(request, 'store/home.html', {
-        'products': products
-    })
+
+def category_page(request, slug):
+    category = get_object_or_404(Category, slug=slug)
+    return listing(request, category.products.order_by('id'),
+                   title=category.name, category=category)
+
+
+def listing(request, products, **context):
+    context['page'] = Paginator(products, 24).get_page(request.GET.get('page'))
+    context['categories'] = Category.objects.annotate(total=Count('products'))
+    return render(request, 'store/home.html', context)
 
 
 # -------------------------
